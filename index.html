@@ -1633,7 +1633,7 @@
 
       const ascVargas = buildAllVargas(ascSid);
       const birthUtcMs = Date.UTC(Y, M - 1, D, 0, 0, 0) + utcHours * 3600000;
-      const panchang = calcPanchang(jd, planets.Sun.sidLon, planets.Moon.sidLon, birthUtcMs, tz);
+      const panchang = calcPanchang(jd, planets.Sun.sidLon, planets.Moon.sidLon, birthUtcMs, tz, lat, lon);
       const dashas = calcVimshottari(planets.Moon.nakshatra, birthUtcMs);
       const yogasAndDoshas = analyzeYogasAndDoshas(planets, ascSignIdx);
       const sav = calcSarvashtakavarga(planets, ascSignIdx);
@@ -1691,7 +1691,81 @@
       return mahas;
     }
 
-    function calcPanchang(jd, sunSid, moonSid, utcMs, tz) {
+    function formatMinutesHHMM(totalMin) {
+      const m = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+      return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    }
+
+    // Exact Astronomical Sunrise & Sunset (NOAA Solar Algorithm) in local minutes from midnight
+    function calcSunriseSunset(year, month, day, lat, lon, tzOffsetHours) {
+      const d = new Date(Date.UTC(year, month - 1, day));
+      const startOfYear = new Date(Date.UTC(year, 0, 1));
+      const doy = Math.floor((d - startOfYear) / 86400000) + 1;
+
+      function solveEvent(isSunrise) {
+        const gamma = (2 * Math.PI / 365) * (doy - 1 + ((isSunrise ? 6 : 18) - 12) / 24);
+        const eqtime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
+          - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+        const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma)
+          - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma)
+          - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+        const latRad = lat * DEG;
+        const zenith = 90.833 * DEG;
+        const cosHA = (Math.cos(zenith) / (Math.cos(latRad) * Math.cos(decl))) - Math.tan(latRad) * Math.tan(decl);
+        if (cosHA > 1) return isSunrise ? 360 : 1080; // Polar night fallback
+        if (cosHA < -1) return isSunrise ? 0 : 1439;  // Midnight sun fallback
+        const haDeg = Math.acos(cosHA) * RAD;
+        const utcMin = 720 - 4 * (lon + (isSunrise ? haDeg : -haDeg)) - eqtime;
+        return utcMin + tzOffsetHours * 60;
+      }
+
+      const sunriseMin = solveEvent(true);
+      const sunsetMin = solveEvent(false);
+      return {
+        sunriseMin,
+        sunsetMin,
+        dayLenMin: sunsetMin - sunriseMin,
+        nightLenMin: 1440 - (sunsetMin - sunriseMin),
+        sunriseStr: formatMinutesHHMM(sunriseMin),
+        sunsetStr: formatMinutesHHMM(sunsetMin),
+        noonMin: (sunriseMin + sunsetMin) / 2
+      };
+    }
+
+    // Resolve exact IANA timezone offset (handles DST automatically!)
+    function getTzOffsetHoursForZone(tzName, refDate = new Date()) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: tzName,
+          timeZoneName: 'shortOffset'
+        }).formatToParts(refDate);
+        const offPart = parts.find(p => p.type === 'timeZoneName')?.value || '';
+        const m = offPart.match(/GMT([+-])(\d+)(?::(\d+))?/);
+        if (m) {
+          const sign = m[1] === '-' ? -1 : 1;
+          return sign * (parseInt(m[2], 10) + (parseInt(m[3] || '0', 10) / 60));
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    // Return local Date components for a given UTC ms + fixed offset hours
+    function getLocalDateParts(utcMs, tzHours) {
+      const ld = new Date(utcMs + tzHours * 3600000);
+      return {
+        year: ld.getUTCFullYear(),
+        month: ld.getUTCMonth() + 1,
+        day: ld.getUTCDate(),
+        hours: ld.getUTCHours(),
+        minutes: ld.getUTCMinutes(),
+        seconds: ld.getUTCSeconds(),
+        dow: ld.getUTCDay(),
+        dateStr: `${ld.getUTCFullYear()}-${String(ld.getUTCMonth()+1).padStart(2,'0')}-${String(ld.getUTCDate()).padStart(2,'0')}`,
+        timeStr: `${String(ld.getUTCHours()).padStart(2,'0')}:${String(ld.getUTCMinutes()).padStart(2,'0')}:${String(ld.getUTCSeconds()).padStart(2,'0')}`
+      };
+    }
+
+    function calcPanchang(jd, sunSid, moonSid, utcMs, tz, lat = 22.5726, lon = 88.3639) {
       const diff = norm360(moonSid - sunSid);
       const tithiIdx = Math.floor(diff / 12);
       const tithiPct = Math.round(((diff % 12) / 12) * 100);
@@ -1700,16 +1774,36 @@
       const yogaIdx = Math.floor(norm360(sunSid + moonSid) / (360 / 27));
       const karanaHalf = Math.floor(diff / 6);
       let karanaName = karanaHalf === 0 ? 'Kimstughna' : (karanaHalf >= 57 ? (['Shakuni', 'Chatushpada', 'Naga'][karanaHalf - 57] || 'Naga') : KARANAS[(karanaHalf - 1) % 7]);
-      const localDate = new Date(utcMs + tz * 3600000);
-      const dow = localDate.getUTCDay();
+      const lp = getLocalDateParts(utcMs, tz);
+      const dow = lp.dow;
       const nak = getNakshatraInfo(moonSid);
-      const rahuSlots = ['16:30 – 18:00', '07:30 – 09:00', '15:00 – 16:30', '12:00 – 13:30', '13:30 – 15:00', '10:30 – 12:00', '09:00 – 10:30'];
+      const sunTimes = calcSunriseSunset(lp.year, lp.month, lp.day, lat, lon, tz);
+      const seg = sunTimes.dayLenMin / 8;
+      // 0-indexed 1/8th segment of daylight for Sun..Sat
+      const rahuIdx = [7, 1, 6, 4, 5, 3, 2][dow];
+      const yamaIdx = [4, 3, 2, 1, 0, 6, 5][dow];
+      const guliIdx = [6, 5, 4, 3, 2, 1, 0][dow];
+      const fmtSeg = idx => `${formatMinutesHHMM(sunTimes.sunriseMin + idx * seg)} – ${formatMinutesHHMM(sunTimes.sunriseMin + (idx + 1) * seg)}`;
+      const muhurta = sunTimes.dayLenMin / 15;
+      const abhijitStr = `${formatMinutesHHMM(sunTimes.noonMin - muhurta / 2)} – ${formatMinutesHHMM(sunTimes.noonMin + muhurta / 2)}`;
 
       return {
         elongation: diff,
-        tithi: `${tithiName} (${tithiPct}%)`, paksha, vara: DAY_NAMES[dow], varaLord: DAY_LORDS[dow], dow,
-        nakshatra: `${nak.name} (Pada ${nak.pada})`, yoga: NITYA_YOGAS[yogaIdx % 27], karana: karanaName,
-        rahuKaal: rahuSlots[dow], abhijit: '11:36 – 12:24 (Local Solar)'
+        tithi: `${tithiName} (${tithiPct}%)`,
+        paksha,
+        vara: DAY_NAMES[dow],
+        varaLord: DAY_LORDS[dow],
+        dow,
+        nakshatra: `${nak.name} (Pada ${nak.pada})`,
+        yoga: NITYA_YOGAS[yogaIdx % 27],
+        karana: karanaName,
+        sunrise: sunTimes.sunriseStr,
+        sunset: sunTimes.sunsetStr,
+        sunTimes,
+        rahuKaal: fmtSeg(rahuIdx),
+        yamagandam: fmtSeg(yamaIdx),
+        gulikaKaal: fmtSeg(guliIdx),
+        abhijit: abhijitStr
       };
     }
 
@@ -2057,9 +2151,9 @@
     }
 
     function renderHeroMoon(c) {
-      const now = new Date();
+      const lpNow = getLocalDateParts(Date.now(), c.meta.tz);
       const todayChart = computeChartData({
-        name: 'Now', dateStr: now.toISOString().slice(0, 10), timeStr: now.toTimeString().slice(0, 8),
+        name: 'Now', dateStr: lpNow.dateStr, timeStr: lpNow.timeStr,
         lat: c.meta.lat, lon: c.meta.lon, tz: c.meta.tz, ayanamsaMode: c.meta.ayanamsaMode
       });
       const mp = renderMoonPhaseSVG(todayChart.panchang.elongation);
@@ -2873,7 +2967,10 @@
         { k: 'Vara (Weekday)', v: p.vara }, { k: 'Tithi (Lunar Day)', v: p.tithi },
         { k: 'Paksha (Phase)', v: p.paksha }, { k: 'Nakshatra', v: p.nakshatra },
         { k: 'Nitya Yoga', v: p.yoga }, { k: 'Karana', v: p.karana },
-        { k: 'Rahu Kaal (Approx)', v: p.rahuKaal }, { k: 'Abhijit Muhurta', v: p.abhijit }
+        { k: 'Sunrise / Sunset', v: `${p.sunrise} / ${p.sunset}` },
+        { k: 'Rahu Kaal (Exact)', v: p.rahuKaal },
+        { k: 'Yamagandam', v: p.yamagandam },
+        { k: 'Abhijit Muhurta', v: p.abhijit }
       ].map(item => `
         <div class="p-3 rounded-xl bg-cosmos-950/70 border border-slate-800/80">
           <div class="text-[11px] uppercase text-slate-400">${item.k}</div>
@@ -2884,57 +2981,69 @@
       document.getElementById('birth-moon-svg').innerHTML = renderMoonPhaseSVG(c.panchang.elongation).svg;
       document.getElementById('birth-panchang-grid').innerHTML = renderPGrid(c.panchang);
 
-      const now = new Date();
+      // Anchor live Panchang, Choghadiya & Hora to the SELECTED LOCATION's exact local time & sunrise/sunset
+      const lpNow = getLocalDateParts(Date.now(), c.meta.tz);
       const todayChart = computeChartData({
-        name: 'Today', dateStr: now.toISOString().slice(0, 10), timeStr: now.toTimeString().slice(0, 8),
+        name: 'Today', dateStr: lpNow.dateStr, timeStr: lpNow.timeStr,
         lat: c.meta.lat, lon: c.meta.lon, tz: c.meta.tz, ayanamsaMode: c.meta.ayanamsaMode
       });
       document.getElementById('today-moon-svg').innerHTML = renderMoonPhaseSVG(todayChart.panchang.elongation).svg;
       document.getElementById('today-panchang-grid').innerHTML = renderPGrid(todayChart.panchang);
 
-      // Choghadiya Muhurta (8 Day + 8 Night, 1.5h each from 06:00)
+      const st = todayChart.panchang.sunTimes;
+      const curMin = lpNow.hours * 60 + lpNow.minutes;
+      const daySeg = st.dayLenMin / 8;
+      const nightSeg = st.nightLenMin / 8;
       const dow = todayChart.panchang.dow;
-      const curMin = now.getHours() * 60 + now.getMinutes();
-      const minsFrom6 = (curMin - 360 + 1440) % 1440;
-      const isDayNow = minsFrom6 < 720;
-      const curSlotIdx = Math.floor((minsFrom6 % 720) / 90);
+      const isDayNow = curMin >= st.sunriseMin && curMin < st.sunsetMin;
+      const curSlotIdx = isDayNow
+        ? Math.min(7, Math.floor((curMin - st.sunriseMin) / daySeg))
+        : Math.min(7, Math.floor((((curMin - st.sunsetMin) + 1440) % 1440) / nightSeg));
       const curChogName = (isDayNow ? CHOGHADIYA_DAY[dow] : CHOGHADIYA_NIGHT[dow])[curSlotIdx];
-      document.getElementById('current-choghadiya-badge').textContent = `Current: ${curChogName} (${CHOGHADIYA_META[curChogName].tone})`;
+      document.getElementById('current-choghadiya-badge').textContent = `Live (${c.meta.city}): ${curChogName} (${CHOGHADIYA_META[curChogName].tone})`;
 
-      const fmtSlot = (baseMin, idx) => {
-        const s = (baseMin + idx * 90) % 1440, e = (baseMin + (idx + 1) * 90) % 1440;
-        const f = m => `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
-        return `${f(s)}–${f(e)}`;
-      };
       document.getElementById('choghadiya-day-grid').innerHTML = CHOGHADIYA_DAY[dow].map((name, i) => {
         const live = isDayNow && i === curSlotIdx;
+        const sStr = formatMinutesHHMM(st.sunriseMin + i * daySeg);
+        const eStr = formatMinutesHHMM(st.sunriseMin + (i + 1) * daySeg);
         return `<div class="p-2.5 rounded-xl border text-xs ${CHOGHADIYA_META[name].cls} ${live ? 'ring-2 ring-gold-300' : ''}">
           <div class="font-bold flex justify-between"><span>${name}</span>${live ? '<span class="text-[9px]">LIVE</span>' : ''}</div>
-          <div class="text-[10px] opacity-80 mt-0.5">${fmtSlot(360, i)}</div>
+          <div class="text-[10px] opacity-80 mt-0.5">${sStr}–${eStr}</div>
         </div>`;
       }).join('');
       document.getElementById('choghadiya-night-grid').innerHTML = CHOGHADIYA_NIGHT[dow].map((name, i) => {
         const live = !isDayNow && i === curSlotIdx;
+        const sStr = formatMinutesHHMM(st.sunsetMin + i * nightSeg);
+        const eStr = formatMinutesHHMM(st.sunsetMin + (i + 1) * nightSeg);
         return `<div class="p-2.5 rounded-xl border text-xs ${CHOGHADIYA_META[name].cls} ${live ? 'ring-2 ring-gold-300' : ''}">
           <div class="font-bold flex justify-between"><span>${name}</span>${live ? '<span class="text-[9px]">LIVE</span>' : ''}</div>
-          <div class="text-[10px] opacity-80 mt-0.5">${fmtSlot(1080, i)}</div>
+          <div class="text-[10px] opacity-80 mt-0.5">${sStr}–${eStr}</div>
         </div>`;
       }).join('');
 
-      // Chaldean Planetary Hours
+      // Exact Local Sunrise-to-Sunrise Chaldean Planetary Hours (12 unequal day + 12 unequal night hours)
       const startIdx = CHALDEAN_ORDER.indexOf(todayChart.panchang.varaLord);
-      const activeSlot = (now.getHours() - 6 + 24) % 24;
+      const dayHoraLen = st.dayLenMin / 12;
+      const nightHoraLen = st.nightLenMin / 12;
+      const activeSlot = isDayNow
+        ? Math.min(11, Math.floor((curMin - st.sunriseMin) / dayHoraLen))
+        : 12 + Math.min(11, Math.floor((((curMin - st.sunsetMin) + 1440) % 1440) / nightHoraLen));
       const curHoraLord = CHALDEAN_ORDER[(startIdx + activeSlot) % 7];
-      document.getElementById('current-hora-badge').textContent = `Current Hora: ${PLANET_META[curHoraLord].symbol} ${curHoraLord}`;
+      document.getElementById('current-hora-badge').textContent = `Current Hora (${lpNow.timeStr.slice(0,5)}): ${PLANET_META[curHoraLord].symbol} ${curHoraLord}`;
+
       document.getElementById('hora-grid').innerHTML = Array.from({ length: 24 }, (_, i) => {
-        const lord = CHALDEAN_ORDER[(startIdx + i) % 7], hStart = (6 + i) % 24, hEnd = (7 + i) % 24, isNow = i === activeSlot;
+        const lord = CHALDEAN_ORDER[(startIdx + i) % 7];
+        const isDaySlot = i < 12;
+        const sMin = isDaySlot ? st.sunriseMin + i * dayHoraLen : st.sunsetMin + (i - 12) * nightHoraLen;
+        const eMin = isDaySlot ? st.sunriseMin + (i + 1) * dayHoraLen : st.sunsetMin + (i - 11) * nightHoraLen;
+        const isNow = i === activeSlot;
         return `
           <div class="p-2.5 rounded-xl border text-xs ${isNow ? 'bg-indigo-500/20 border-indigo-400/60' : 'bg-cosmos-950/70 border-slate-800'}">
             <div class="flex items-center justify-between">
               <span class="font-semibold flex items-center gap-1.5">${planetOrbHTML(lord)}<span>${lord}</span></span>
               ${isNow ? '<span class="text-[9px] text-indigo-200 font-bold">NOW</span>' : ''}
             </div>
-            <div class="text-[11px] text-slate-400 mt-1">${String(hStart).padStart(2,'0')}:00 – ${String(hEnd).padStart(2,'0')}:00</div>
+            <div class="text-[11px] text-slate-400 mt-1">${formatMinutesHHMM(sMin)} – ${formatMinutesHHMM(eMin)}</div>
           </div>
         `;
       }).join('');
@@ -3070,7 +3179,7 @@
             matches = data.results.map(r => ({
               name: [r.name, r.admin1, r.country].filter(Boolean).join(', '),
               lat: Number(r.latitude.toFixed(4)), lon: Number(r.longitude.toFixed(4)),
-              tz: Math.round((r.longitude / 15) * 2) / 2
+              tz: (r.timezone && getTzOffsetHoursForZone(r.timezone) !== null) ? getTzOffsetHoursForZone(r.timezone) : (Math.round((r.longitude / 15) * 2) / 2)
             }));
             matches.forEach(m => { if (m.name.includes('India')) m.tz = 5.5; });
           }
@@ -3152,7 +3261,7 @@
             matches = data.results.map(r => ({
               name: [r.name, r.admin1, r.country].filter(Boolean).join(', '),
               lat: Number(r.latitude.toFixed(4)), lon: Number(r.longitude.toFixed(4)),
-              tz: Math.round((r.longitude / 15) * 2) / 2
+              tz: (r.timezone && getTzOffsetHoursForZone(r.timezone) !== null) ? getTzOffsetHoursForZone(r.timezone) : (Math.round((r.longitude / 15) * 2) / 2)
             }));
             matches.forEach(m => { if (m.name.includes('India')) m.tz = 5.5; });
           }
