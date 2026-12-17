@@ -491,14 +491,43 @@
               </div>
             </div>
 
-            <!-- Divisional Chart Selector -->
-            <div class="flex flex-wrap items-center gap-1.5 mb-3 text-xs">
-              <button data-varga="D1" class="varga-btn subtab-btn active px-2.5 py-1 rounded-lg border border-slate-800">D1 Rashi</button>
-              <button data-varga="D9" class="varga-btn subtab-btn px-2.5 py-1 rounded-lg border border-slate-800">D9 Navamsha</button>
-              <button data-varga="D10" class="varga-btn subtab-btn px-2.5 py-1 rounded-lg border border-slate-800">D10 Career</button>
-              <button data-varga="D2" class="varga-btn subtab-btn px-2.5 py-1 rounded-lg border border-slate-800">D2 Wealth</button>
-              <button data-varga="D7" class="varga-btn subtab-btn px-2.5 py-1 rounded-lg border border-slate-800">D7 Saptamsha</button>
-              <button data-varga="D12" class="varga-btn subtab-btn px-2.5 py-1 rounded-lg border border-slate-800">D12 Parents</button>
+            <!-- Divisional Chart Selector (Complete D1–D20) -->
+            <div class="space-y-2 mb-3 text-xs">
+              <div class="flex items-center gap-2">
+                <select id="varga-select" class="flex-1 bg-cosmos-950/90 border border-slate-700/90 rounded-lg px-2.5 py-1.5 text-xs text-gold-200 focus:outline-none focus:border-gold-400">
+                  <option value="D1">D1 · Rashi — Overall Life &amp; Physical Self</option>
+                  <option value="D2">D2 · Hora — Wealth &amp; Resources</option>
+                  <option value="D3">D3 · Drekkana — Siblings, Courage &amp; Effort</option>
+                  <option value="D4">D4 · Chaturthamsha — Home, Property &amp; Fortune</option>
+                  <option value="D5">D5 · Panchamsha — Fame, Power &amp; Authority</option>
+                  <option value="D6">D6 · Shashthamsha — Health &amp; Obstacles</option>
+                  <option value="D7">D7 · Saptamsha — Children &amp; Creativity</option>
+                  <option value="D8">D8 · Ashtamsha — Longevity &amp; Sudden Shifts</option>
+                  <option value="D9">D9 · Navamsha — Marriage, Dharma &amp; Inner Strength</option>
+                  <option value="D10">D10 · Dashamsha — Career, Status &amp; Profession</option>
+                  <option value="D11">D11 · Rudramsha — Gains, Honors &amp; Aspirations</option>
+                  <option value="D12">D12 · Dwadashamsha — Parents &amp; Ancestry</option>
+                  <option value="D16">D16 · Shodashamsha — Vehicles, Comforts &amp; Joy</option>
+                  <option value="D20">D20 · Vimshamsha — Spirituality &amp; Devotion</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+                <button data-varga="D1" class="varga-btn subtab-btn active px-2 py-1 rounded-lg border border-slate-800 shrink-0">D1</button>
+                <button data-varga="D2" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D2</button>
+                <button data-varga="D3" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D3</button>
+                <button data-varga="D4" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D4</button>
+                <button data-varga="D5" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D5</button>
+                <button data-varga="D6" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D6</button>
+                <button data-varga="D7" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D7</button>
+                <button data-varga="D8" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D8</button>
+                <button data-varga="D9" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D9</button>
+                <button data-varga="D10" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D10</button>
+                <button data-varga="D11" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D11</button>
+                <button data-varga="D12" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D12</button>
+                <button data-varga="D16" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D16</button>
+                <button data-varga="D20" class="varga-btn subtab-btn px-2 py-1 rounded-lg border border-slate-800 shrink-0">D20</button>
+              </div>
+              <p id="varga-desc" class="text-[11px] text-slate-400">Overall Life, Physical Body &amp; Primary Destiny</p>
             </div>
 
             <div id="chart-svg-container" class="w-full aspect-square max-w-[430px] mx-auto flex items-center justify-center"></div>
@@ -1504,15 +1533,56 @@
       return Math.max(22, Math.min(99, Math.round(score)));
     }
 
+    const VARGA_LIST = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D16', 'D20'];
+    const VARGA_META = {
+      D1:  { name: 'Rashi', desc: 'Overall Life, Physical Body & Primary Destiny' },
+      D2:  { name: 'Hora', desc: 'Wealth, Financial Resources & Prosperity' },
+      D3:  { name: 'Drekkana', desc: 'Siblings, Courage, Initiative & Skills' },
+      D4:  { name: 'Chaturthamsha', desc: 'Home, Property, Assets & Inner Fortune' },
+      D5:  { name: 'Panchamsha', desc: 'Fame, Power, Recognition & Authority' },
+      D6:  { name: 'Shashthamsha', desc: 'Health, Vitality & Overcoming Obstacles' },
+      D7:  { name: 'Saptamsha', desc: 'Children, Legacy & Creative Expression' },
+      D8:  { name: 'Ashtamsha', desc: 'Longevity, Sudden Shifts & Transformation' },
+      D9:  { name: 'Navamsha', desc: 'Marriage, Dharma, Luck & Planetary Strength' },
+      D10: { name: 'Dashamsha', desc: 'Career, Status, Reputation & Profession' },
+      D11: { name: 'Rudramsha', desc: 'Gains, Honors, Ambitions & Sudden Rewards' },
+      D12: { name: 'Dwadashamsha', desc: 'Parents, Lineage & Ancestral Karma' },
+      D16: { name: 'Shodashamsha', desc: 'Vehicles, Comforts, Luxury & Happiness' },
+      D20: { name: 'Vimshamsha', desc: 'Spirituality, Devotion & Inner Practice' }
+    };
+
     function getVargaSign(sidLon, varga) {
-      const signIdx = Math.floor(sidLon / 30), deg = sidLon % 30, isOdd = signIdx % 2 === 0;
-      if (varga === 'D1') return signIdx;
-      if (varga === 'D9') return Math.floor(sidLon / (30 / 9)) % 12;
-      if (varga === 'D2') return isOdd ? (deg < 15 ? 4 : 3) : (deg < 15 ? 3 : 4);
-      if (varga === 'D7') return ((isOdd ? signIdx : signIdx + 6) + Math.floor(deg / (30 / 7))) % 12;
-      if (varga === 'D10') return ((isOdd ? signIdx : signIdx + 8) + Math.floor(deg / 3)) % 12;
-      if (varga === 'D12') return (signIdx + Math.floor(deg / 2.5)) % 12;
-      return signIdx;
+      const signIdx = Math.floor(sidLon / 30);
+      const deg = sidLon % 30;
+      const isOdd = signIdx % 2 === 0; // Aries=0 (1st sign) is odd
+      const mod = signIdx % 3; // 0=Movable, 1=Fixed, 2=Dual
+
+      switch (varga) {
+        case 'D1':  return signIdx;
+        case 'D2':  return isOdd ? (deg < 15 ? 4 : 3) : (deg < 15 ? 3 : 4);
+        case 'D3':  return (signIdx + Math.floor(deg / 10) * 4) % 12;
+        case 'D4':  return (signIdx + Math.floor(deg / 7.5) * 3) % 12;
+        case 'D5': {
+          const p = Math.min(4, Math.floor(deg / 6));
+          return isOdd ? [0, 10, 8, 2, 6][p] : [1, 5, 11, 9, 7][p];
+        }
+        case 'D6':  return ((isOdd ? 0 : 6) + Math.floor(deg / 5)) % 12;
+        case 'D7':  return ((isOdd ? signIdx : signIdx + 6) + Math.floor(deg / (30 / 7))) % 12;
+        case 'D8':  return ((mod === 0 ? 0 : (mod === 1 ? 8 : 4)) + Math.floor(deg / 3.75)) % 12;
+        case 'D9':  return Math.floor(sidLon / (30 / 9)) % 12;
+        case 'D10': return ((isOdd ? signIdx : signIdx + 8) + Math.floor(deg / 3)) % 12;
+        case 'D11': return ((12 - signIdx) + Math.floor(deg / (30 / 11))) % 12;
+        case 'D12': return (signIdx + Math.floor(deg / 2.5)) % 12;
+        case 'D16': return ((mod === 0 ? 0 : (mod === 1 ? 4 : 8)) + Math.floor(deg / 1.875)) % 12;
+        case 'D20': return ((mod === 0 ? 0 : (mod === 1 ? 8 : 4)) + Math.floor(deg / 1.5)) % 12;
+        default:    return signIdx;
+      }
+    }
+
+    function buildAllVargas(sidLon) {
+      const out = {};
+      for (const v of VARGA_LIST) out[v] = getVargaSign(sidLon, v);
+      return out;
     }
 
     function computeChartData({ name, dateStr, timeStr, lat, lon, tz, ayanamsaMode = 'lahiri', houseSystem = 'whole', city = '' }) {
@@ -1555,13 +1625,13 @@
           speedPerDay, isRetro, isCombust,
           nakshatra: getNakshatraInfo(sidLon),
           dignity: getDignity(pName, sidSignIdx),
-          vargas: { D1: sidSignIdx, D9: getVargaSign(sidLon, 'D9'), D10: getVargaSign(sidLon, 'D10'), D2: getVargaSign(sidLon, 'D2'), D7: getVargaSign(sidLon, 'D7'), D12: getVargaSign(sidLon, 'D12') }
+          vargas: buildAllVargas(sidLon)
         };
         pObj.strength = calcPlanetStrength(pName, pObj);
         planets[pName] = pObj;
       }
 
-      const ascVargas = { D1: ascSignIdx, D9: getVargaSign(ascSid, 'D9'), D10: getVargaSign(ascSid, 'D10'), D2: getVargaSign(ascSid, 'D2'), D7: getVargaSign(ascSid, 'D7'), D12: getVargaSign(ascSid, 'D12') };
+      const ascVargas = buildAllVargas(ascSid);
       const birthUtcMs = Date.UTC(Y, M - 1, D, 0, 0, 0) + utcHours * 3600000;
       const panchang = calcPanchang(jd, planets.Sun.sidLon, planets.Moon.sidLon, birthUtcMs, tz);
       const dashas = calcVimshottari(planets.Moon.nakshatra, birthUtcMs);
@@ -2033,11 +2103,18 @@
     function renderChartVisual(c) {
       const container = document.getElementById('chart-svg-container');
       const titleEl = document.getElementById('chart-title');
+      const vm = VARGA_META[state.varga] || { name: state.varga, desc: '' };
+      const vDescEl = document.getElementById('varga-desc');
+      if (vDescEl) vDescEl.textContent = `${state.varga} ${vm.name} — ${vm.desc}`;
+      const vSel = document.getElementById('varga-select');
+      if (vSel) vSel.value = state.varga;
+      document.querySelectorAll('.varga-btn').forEach(b => b.classList.toggle('active', b.dataset.varga === state.varga));
+
       if (state.chartStyle === 'north') {
-        titleEl.textContent = `${state.varga} Chart (North Indian)`;
+        titleEl.textContent = `${state.varga} ${vm.name} (North Indian)`;
         container.innerHTML = renderNorthIndianSVG(c, state.varga);
       } else if (state.chartStyle === 'south') {
-        titleEl.textContent = `${state.varga} Chart (South Indian)`;
+        titleEl.textContent = `${state.varga} ${vm.name} (South Indian)`;
         container.innerHTML = renderSouthIndianSVG(c, state.varga);
       } else {
         titleEl.textContent = `Circular Wheel (${state.system === 'vedic' ? 'Sidereal' : 'Tropical'})`;
@@ -3328,6 +3405,15 @@
           }
           renderChartVisual(state.chart);
         });
+      });
+
+      document.getElementById('varga-select').addEventListener('change', e => {
+        state.varga = e.target.value;
+        if (state.chartStyle === 'wheel') {
+          state.chartStyle = 'north';
+          document.querySelectorAll('.chart-style-btn').forEach(b => b.classList.toggle('active', b.dataset.style === 'north'));
+        }
+        renderChartVisual(state.chart);
       });
 
       document.getElementById('btn-save-profile').addEventListener('click', () => {
