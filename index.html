@@ -187,6 +187,75 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm no-print"></div>
 
+  <!-- First-Time Visitor Onboarding Modal -->
+  <div id="onboarding-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-cosmos-950/80 backdrop-blur-md no-print">
+    <div class="glass-card-gold w-full max-w-lg rounded-3xl p-5 sm:p-7 shadow-2xl border border-gold-400/40 animate-fade-up max-h-[92dvh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-gold-400/30 to-indigo-500/35 border border-gold-400/50 flex items-center justify-center shrink-0 animate-pulse-gold">
+            <i data-lucide="sparkles" class="w-5 h-5 text-gold-300"></i>
+          </div>
+          <div>
+            <h2 class="font-serif text-xl sm:text-2xl font-bold text-gold-300 leading-tight">Welcome to Aetheris</h2>
+            <p class="text-xs text-slate-300">Enter your birth details once — we'll save them in your browser and load your chart automatically every time.</p>
+          </div>
+        </div>
+        <button id="btn-onboard-close" type="button" title="Skip for now" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/70 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="onboard-form" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Your Name</label>
+          <input id="ob-name" type="text" placeholder="e.g. Aarav" required class="w-full bg-cosmos-950/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-400" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Birth Date</label>
+            <input id="ob-date" type="date" required class="w-full bg-cosmos-950/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Birth Time (24h)</label>
+            <input id="ob-time" type="time" step="1" value="12:00:00" required class="w-full bg-cosmos-950/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-400" />
+          </div>
+        </div>
+
+        <div class="relative">
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Birth City / Place</label>
+          <div class="flex gap-1.5">
+            <input id="ob-city" type="text" value="Kolkata, India" placeholder="Type any city..." autocomplete="off" class="w-full bg-cosmos-950/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-400" />
+            <button id="btn-ob-city-search" type="button" title="Search worldwide cities" class="px-3 py-2.5 rounded-xl bg-cosmos-800 border border-slate-700 hover:border-gold-400/60 text-gold-300 shrink-0">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="ob-city-results" class="hidden absolute left-0 right-0 top-full mt-1 z-40 bg-cosmos-900 border border-slate-700 rounded-xl shadow-2xl max-h-48 overflow-y-auto divide-y divide-slate-800"></div>
+          <div class="flex flex-wrap gap-1.5 mt-2 text-[11px]">
+            <button type="button" data-ob-preset="Kolkata, India|22.5726|88.3639|5.5" class="ob-preset-btn px-2 py-0.5 rounded-full bg-cosmos-950/80 border border-slate-800 hover:border-gold-400/50 text-slate-300">Kolkata</button>
+            <button type="button" data-ob-preset="New Delhi, India|28.6139|77.2090|5.5" class="ob-preset-btn px-2 py-0.5 rounded-full bg-cosmos-950/80 border border-slate-800 hover:border-gold-400/50 text-slate-300">Delhi</button>
+            <button type="button" data-ob-preset="Mumbai, India|19.0760|72.8777|5.5" class="ob-preset-btn px-2 py-0.5 rounded-full bg-cosmos-950/80 border border-slate-800 hover:border-gold-400/50 text-slate-300">Mumbai</button>
+            <button type="button" data-ob-preset="Bengaluru, India|12.9716|77.5946|5.5" class="ob-preset-btn px-2 py-0.5 rounded-full bg-cosmos-950/80 border border-slate-800 hover:border-gold-400/50 text-slate-300">Bengaluru</button>
+            <button type="button" data-ob-preset="London, UK|51.5074|-0.1278|0" class="ob-preset-btn px-2 py-0.5 rounded-full bg-cosmos-950/80 border border-slate-800 hover:border-gold-400/50 text-slate-300">London</button>
+            <button type="button" data-ob-preset="New York, USA|40.7128|-74.0060|-5" class="ob-preset-btn px-2 py-0.5 rounded-full bg-cosmos-950/80 border border-slate-800 hover:border-gold-400/50 text-slate-300">New York</button>
+          </div>
+          <input id="ob-lat" type="hidden" value="22.5726" />
+          <input id="ob-lon" type="hidden" value="88.3639" />
+          <input id="ob-tz" type="hidden" value="5.5" />
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl font-semibold text-sm bg-gradient-to-r from-gold-500 to-amber-500 hover:from-gold-400 hover:to-amber-400 text-cosmos-950 shadow-lg shadow-gold-500/25 flex items-center justify-center gap-2 transition">
+          <i data-lucide="orbit" class="w-4 h-4"></i> Save &amp; Open My Chart
+        </button>
+
+        <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+          <span class="flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i> Stored privately in your browser only</span>
+          <button id="btn-onboard-skip" type="button" class="text-slate-300 hover:text-gold-300 underline underline-offset-2">Skip for now</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="app-shell">
     <!-- Top Navbar -->
     <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-cosmos-950/80 backdrop-blur-md no-print">
@@ -356,9 +425,14 @@
                 <option value="equal">Equal House (From Lagna)</option>
               </select>
             </div>
-            <button id="btn-copy-summary" type="button" class="ml-auto text-indigo-300 hover:text-indigo-200 flex items-center gap-1">
+            <div class="ml-auto flex items-center gap-3">
+            <button id="btn-reset-default" type="button" class="text-rose-300 hover:text-rose-200 flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Clear Saved Default
+            </button>
+            <button id="btn-copy-summary" type="button" class="text-indigo-300 hover:text-indigo-200 flex items-center gap-1">
               <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i> Copy Full Reading
             </button>
+          </div>
           </div>
         </form>
         </div>
@@ -2949,6 +3023,86 @@
       box.classList.remove('hidden');
     }
 
+    const DEFAULT_BIRTH_KEY = 'aetheris_default_birth_v1';
+
+    function loadDefaultBirth() {
+      try {
+        const raw = localStorage.getItem(DEFAULT_BIRTH_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function saveDefaultBirth(vals) {
+      try {
+        localStorage.setItem(DEFAULT_BIRTH_KEY, JSON.stringify(vals));
+      } catch (e) {}
+      // Keep saved profiles list updated with the user's default profile as well
+      const existing = state.profiles.findIndex(p => p.name.toLowerCase() === vals.name.toLowerCase());
+      if (existing >= 0) state.profiles[existing] = vals;
+      else state.profiles.unshift(vals);
+      saveProfilesToStorage();
+    }
+
+    function clearDefaultBirth() {
+      try { localStorage.removeItem(DEFAULT_BIRTH_KEY); } catch (e) {}
+    }
+
+    function openOnboardingModal() {
+      const m = document.getElementById('onboarding-modal');
+      if (!m) return;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeOnboardingModal() {
+      const m = document.getElementById('onboarding-modal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function searchOnboardCity(query) {
+      const box = document.getElementById('ob-city-results');
+      const q = (query || '').trim().toLowerCase();
+      if (!q) { box.classList.add('hidden'); return; }
+      let matches = BUILTIN_CITIES.filter(c => c.name.toLowerCase().includes(q));
+      try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&format=json`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.results && data.results.length) {
+            matches = data.results.map(r => ({
+              name: [r.name, r.admin1, r.country].filter(Boolean).join(', '),
+              lat: Number(r.latitude.toFixed(4)), lon: Number(r.longitude.toFixed(4)),
+              tz: Math.round((r.longitude / 15) * 2) / 2
+            }));
+            matches.forEach(m => { if (m.name.includes('India')) m.tz = 5.5; });
+          }
+        }
+      } catch (e) {}
+      if (!matches.length) {
+        box.innerHTML = `<div class="p-3 text-xs text-slate-400">No city found — pick a quick city or update coordinates after saving.</div>`;
+      } else {
+        box.innerHTML = matches.map((m, i) => `
+          <button type="button" data-idx="${i}" class="ob-city-pick w-full text-left px-3 py-2 hover:bg-cosmos-800 text-xs flex justify-between items-center gap-2">
+            <span class="text-slate-200 truncate">${m.name}</span>
+            <span class="text-[10px] text-slate-400 font-mono shrink-0">${m.lat}, ${m.lon}</span>
+          </button>`).join('');
+        box.querySelectorAll('.ob-city-pick').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pick = matches[Number(btn.dataset.idx)];
+            document.getElementById('ob-city').value = pick.name;
+            document.getElementById('ob-lat').value = pick.lat;
+            document.getElementById('ob-lon').value = pick.lon;
+            document.getElementById('ob-tz').value = pick.tz;
+            box.classList.add('hidden');
+          });
+        });
+      }
+      box.classList.remove('hidden');
+    }
+
     function loadProfiles() {
       try { const raw = localStorage.getItem('aetheris_profiles_v1'); state.profiles = raw ? JSON.parse(raw) : []; } catch (e) { state.profiles = []; }
       refreshProfileSelect();
@@ -3033,12 +3187,80 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      loadProfiles(); readUrlHash(); calculateFromForm();
+      loadProfiles();
+      const hasHash = readUrlHash();
+      const savedDefault = loadDefaultBirth();
 
-      document.getElementById('birth-form').addEventListener('submit', e => { e.preventDefault(); calculateFromForm(); showToast('Astrology chart updated!', 'success'); });
+      if (hasHash) {
+        calculateFromForm();
+      } else if (savedDefault && savedDefault.dateStr) {
+        setFormValues(savedDefault);
+        state.formOpen = false;
+        document.getElementById('birth-form-wrapper').classList.add('hidden');
+        document.getElementById('toggle-form-label').textContent = 'Edit Details';
+        calculateFromForm();
+      } else {
+        calculateFromForm();
+        openOnboardingModal();
+      }
+
+      // Onboarding modal handlers
+      document.getElementById('btn-onboard-close').addEventListener('click', closeOnboardingModal);
+      document.getElementById('btn-onboard-skip').addEventListener('click', closeOnboardingModal);
+      document.getElementById('btn-ob-city-search').addEventListener('click', () => searchOnboardCity(document.getElementById('ob-city').value));
+      document.getElementById('ob-city').addEventListener('input', e => {
+        if (e.target.value.length >= 2) searchOnboardCity(e.target.value);
+        else document.getElementById('ob-city-results').classList.add('hidden');
+      });
+      document.querySelectorAll('.ob-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [name, lat, lon, tz] = btn.dataset.obPreset.split('|');
+          document.getElementById('ob-city').value = name;
+          document.getElementById('ob-lat').value = lat;
+          document.getElementById('ob-lon').value = lon;
+          document.getElementById('ob-tz').value = tz;
+          document.getElementById('ob-city-results').classList.add('hidden');
+        });
+      });
+      document.getElementById('onboard-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const vals = {
+          name: document.getElementById('ob-name').value.trim() || 'My Natal Chart',
+          dateStr: document.getElementById('ob-date').value,
+          timeStr: document.getElementById('ob-time').value || '12:00:00',
+          city: document.getElementById('ob-city').value.trim() || 'Kolkata, India',
+          lat: parseFloat(document.getElementById('ob-lat').value) || 22.5726,
+          lon: parseFloat(document.getElementById('ob-lon').value) || 88.3639,
+          tz: parseFloat(document.getElementById('ob-tz').value) || 5.5,
+          ayanamsaMode: document.getElementById('inp-ayanamsa').value,
+          houseSystem: document.getElementById('inp-houses').value
+        };
+        setFormValues(vals);
+        saveDefaultBirth(vals);
+        state.formOpen = false;
+        document.getElementById('birth-form-wrapper').classList.add('hidden');
+        document.getElementById('toggle-form-label').textContent = 'Edit Details';
+        calculateFromForm();
+        closeOnboardingModal();
+        showToast(`Saved "${vals.name}" as your default chart!`, 'success');
+      });
+
+      document.getElementById('birth-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const vals = getFormValues();
+        saveDefaultBirth(vals);
+        calculateFromForm();
+        showToast(`Updated & saved "${vals.name}" as your default chart!`, 'success');
+      });
+
+      document.getElementById('btn-reset-default').addEventListener('click', () => {
+        clearDefaultBirth();
+        showToast('Saved default cleared. Entering details will show the welcome prompt again.', 'info');
+      });
       document.getElementById('btn-city-search').addEventListener('click', () => searchCity(document.getElementById('inp-city').value));
       document.getElementById('inp-city').addEventListener('input', e => { if (e.target.value.length >= 2) searchCity(e.target.value); else document.getElementById('city-results').classList.add('hidden'); });
-      document.addEventListener('click', e => { if (!e.target.closest('#inp-city') && !e.target.closest('#city-results') && !e.target.closest('#btn-city-search')) document.getElementById('city-results').classList.add('hidden'); });
+      document.addEventListener('click', e => { if (!e.target.closest('#inp-city') && !e.target.closest('#city-results') && !e.target.closest('#btn-city-search')) document.getElementById('city-results').classList.add('hidden');
+        if (!e.target.closest('#ob-city') && !e.target.closest('#ob-city-results') && !e.target.closest('#btn-ob-city-search')) document.getElementById('ob-city-results').classList.add('hidden'); });
 
       document.getElementById('btn-system-toggle').addEventListener('click', () => {
         state.system = state.system === 'vedic' ? 'western' : 'vedic';
@@ -3118,7 +3340,7 @@
       document.getElementById('saved-profiles-select').addEventListener('change', e => {
         const idx = e.target.value, delBtn = document.getElementById('btn-delete-profile');
         if (idx === '') { delBtn.classList.add('hidden'); return; }
-        delBtn.classList.remove('hidden'); setFormValues(state.profiles[Number(idx)]); calculateFromForm();
+        delBtn.classList.remove('hidden'); const picked = state.profiles[Number(idx)]; setFormValues(picked); saveDefaultBirth(picked); calculateFromForm(); showToast(`"${picked.name}" is now your active default!`, 'info');
       });
 
       document.getElementById('btn-delete-profile').addEventListener('click', () => {
